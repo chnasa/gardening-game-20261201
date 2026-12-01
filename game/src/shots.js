@@ -2,7 +2,7 @@
 // built only through the real world actions (plant, water, endDay), with
 // one fixed seed each, so a screenshot re-renders byte-identically and
 // shows the actual game, never a mock-up. Used with ?shot=<name>&seed=<n>.
-import { createWorld, plant, waterBed, harvestBed, sellHarvest, endDay, applyLadybug, buySeeds, applyMulch, applyCompost } from './world.js';
+import { createWorld, plant, waterBed, harvestBed, sellHarvest, endDay, applyLadybug, buySeeds, buyUpgrade, applyMulch, applyCompost } from './world.js';
 import { bedRects } from './render.js';
 
 export const SHOT_NAMES = ['cover', 'water', 'harvest', 'season'];
@@ -61,14 +61,27 @@ function coverScene(seed) {
   return { world, ui };
 }
 
-// Sprouts mid-spray: the can waters bed 1, droplets in the air.
+// Sprouts mid-spray — with the sprinkler in action: one full Spring
+// harvest is sold first, the sprinkler is bought with those real
+// earnings (120 coins), then fresh sprouts are planted. No bed is
+// watered by hand: the sprinkler waters the driest bed (bed 0) that
+// morning, so its moisture bar reads highest and it is the only bed
+// the sprinkler is drawn spraying; the gardener's can is still shown
+// spraying bed 1, about to water it next.
 function waterScene(seed) {
   const world = freshWorld(seed);
+  for (const [bed, crop] of [[0, 'lettuce'], [1, 'carrot'], [2, 'strawberry'], [3, 'tomato'], [4, 'sunflower'], [5, 'corn']]) {
+    plant(world, bed, crop);
+  }
+  tendedDays(world, 6); // Day 7: every Spring crop mature
+  for (let i = 0; i < 6; i++) harvestBed(world, i);
+  sellHarvest(world);
+  const bought = buyUpgrade(world, 'sprinkler');
+  if (!bought.ok) throw new Error(`water scene could not buy the sprinkler: ${bought.reason}`);
   plant(world, 0, 'lettuce');
   plant(world, 1, 'carrot');
-  plant(world, 2, 'strawberry');
-  tendedDay(world); // Day 2: all three are sprouts
-  waterBed(world, 1);
+  plant(world, 2, 'potato');
+  endDay(world); // Day 8: sprinkler waters bed 0 (+30), all three sprout
   const rects = bedRects(world.beds.length);
   const ui = {
     tool: 'can', selectedCrop: 'carrot',

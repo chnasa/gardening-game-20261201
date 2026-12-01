@@ -9,6 +9,7 @@ import {
   applyLadybug, clearBed, sellPrice, seasonOf, dayInSeason,
   jobStatus, serializeWorld,
 } from '../game/src/world.js';
+import { buildShotScene } from '../game/src/shots.js';
 
 // Water every planted bed, then end the day. Helper used by many tests.
 // Also clears aphids with a ladybug when one is on hand, so growth tests
@@ -296,5 +297,25 @@ describe('determinism and save', () => {
     const b = createWorld(2);
     for (let d = 0; d < 10; d++) { endDay(a); endDay(b); }
     assert.notEqual(JSON.stringify(a), JSON.stringify(b));
+  });
+});
+
+describe('shots', () => {
+  it('water scene shows the sprinkler in action on the driest bed', () => {
+    const { world } = buildShotScene('water', 7);
+    // The sprinkler was bought with real earnings, not staged in.
+    assert.equal(world.upgrades.sprinkler, true);
+    // All three beds sprouted (stage 1).
+    for (let i = 0; i < 3; i++) {
+      assert.equal(world.beds[i].crop.stage, 1);
+    }
+    // The sprinkler watered bed 0 this morning — that is the bed the
+    // renderer draws it spraying — and no bed was watered by hand, so
+    // bed 0's moisture reads highest: the sprinkler's effect is visible
+    // in the moisture bar, not just in the droplets.
+    assert.equal(world.sprinklerBed, 0);
+    assert.ok(world.beds[0].moisture >= 45);
+    assert.ok(world.beds[0].moisture > world.beds[1].moisture);
+    assert.ok(world.beds[0].moisture > world.beds[2].moisture);
   });
 });

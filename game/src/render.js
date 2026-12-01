@@ -751,6 +751,40 @@ export function drawScene(ctx, world, ui, t) {
   }
   rects.forEach((rect, i) => drawBed(ctx, bedData[i], rect, i, t));
 
+  // Sprinkler (when owned): a post at the corner of the bed it watered
+  // this morning — recorded in world.sprinklerBed, falling back to the
+  // driest bed for older saves — spraying a fixed arc of droplets over
+  // it. Fixed positions (no t), so screenshots stay deterministic.
+  if (world.upgrades.sprinkler) {
+    let target = world.sprinklerBed;
+    if (target === null || target === undefined || !rects[target]) {
+      target = 0;
+      for (let i = 1; i < bedData.length; i++) {
+        if (bedData[i].moisture < bedData[target].moisture) target = i;
+      }
+    }
+    const rect = rects[target];
+    if (rect) {
+      const px = rect.x + 14;
+      const headY = rect.y - 26;
+      ctx.strokeStyle = '#5b7a5e';
+      ctx.lineWidth = 5;
+      ctx.beginPath();
+      ctx.moveTo(px, rect.y + 4);
+      ctx.lineTo(px, headY);
+      ctx.stroke();
+      circle(ctx, px, headY, 7, '#3d5a45');
+      circle(ctx, px, headY, 3, '#4cc9f0');
+      for (let i = 0; i < 10; i++) {
+        const f = i / 9;
+        const dx = px + 12 + f * (rect.w * 0.6) + ((i * 37) % 7) - 3;
+        const dy = headY + 8 + f * f * 70 - Math.sin(f * Math.PI) * 10;
+        circle(ctx, dx, dy, 2.5, 'rgba(76, 201, 240, 0.9)');
+      }
+      text(ctx, 'Sprinkler', px + 12, headY + 16, 11, '#2d5a3d', 'left', 'bold');
+    }
+  }
+
   // Scarecrow (right strip) + compost bin when owned.
   const sx = 1140;
   ctx.strokeStyle = '#8d6e3f';

@@ -57,6 +57,10 @@ export function createWorld(seed = 1) {
     },
     weather: 'sunny',
     scarecrow: false,
+    // Which bed the sprinkler watered this morning (null until it acts).
+    // The renderer draws the sprinkler spraying that bed, so the picture
+    // shows the bed it really watered, not a guess from moisture bars.
+    sprinklerBed: null,
     freeMode: true,
     timelapse: [],
     log: [],
@@ -321,10 +325,15 @@ export function endDay(world) {
   // Upgrades that act each morning.
   if (world.upgrades.sprinkler) {
     let driest = null;
-    for (const bed of world.beds) {
-      if (!driest || bed.moisture < driest.moisture) driest = bed;
+    let driestIndex = -1;
+    for (let i = 0; i < world.beds.length; i++) {
+      const bed = world.beds[i];
+      if (!driest || bed.moisture < driest.moisture) { driest = bed; driestIndex = i; }
     }
-    if (driest) driest.moisture = Math.min(MOISTURE_MAX, driest.moisture + SPRINKLER_WATER);
+    if (driest) {
+      driest.moisture = Math.min(MOISTURE_MAX, driest.moisture + SPRINKLER_WATER);
+      world.sprinklerBed = driestIndex;
+    }
   }
   if (world.upgrades['compost-bin']) {
     world.inventory.items.compost = (world.inventory.items.compost || 0) + 1;
