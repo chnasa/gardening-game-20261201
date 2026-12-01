@@ -239,19 +239,22 @@ function drawBed(ctx, bed, rect, index, t) {
     text(ctx, 'Empty bed — pick a seed below', rect.x + rect.w / 2, rect.y + rect.h / 2, 12, 'rgba(255,255,255,0.5)', 'center');
   }
 
-  // Moisture bar.
-  const barY = rect.y + rect.h - 10;
-  ctx.fillStyle = 'rgba(0,0,0,0.35)';
-  rr(ctx, rect.x + 10, barY, rect.w - 20, 6, 3);
-  ctx.fill();
-  const frac = bed.moisture / MOISTURE_MAX;
-  ctx.fillStyle = bed.moisture < MOISTURE_GROW_MIN ? '#e76f51' : '#4cc9f0';
-  if (frac > 0) {
-    rr(ctx, rect.x + 10, barY, (rect.w - 20) * frac, 6, 3);
+  // Moisture bar — only on a planted bed; an empty bed has nothing to
+  // water, so a red "dry" bar there is just noise.
+  if (bed.crop) {
+    const barY = rect.y + rect.h - 10;
+    ctx.fillStyle = 'rgba(0,0,0,0.35)';
+    rr(ctx, rect.x + 10, barY, rect.w - 20, 6, 3);
     ctx.fill();
-  }
-  if (bed.crop && bed.moisture < MOISTURE_GROW_MIN) {
-    text(ctx, 'DRY', rect.x + rect.w - 14, barY - 10, 10, '#ffb4a2', 'right', 'bold');
+    const frac = bed.moisture / MOISTURE_MAX;
+    ctx.fillStyle = bed.moisture < MOISTURE_GROW_MIN ? '#e76f51' : '#4cc9f0';
+    if (frac > 0) {
+      rr(ctx, rect.x + 10, barY, (rect.w - 20) * frac, 6, 3);
+      ctx.fill();
+    }
+    if (bed.moisture < MOISTURE_GROW_MIN) {
+      text(ctx, 'DRY', rect.x + rect.w - 14, barY - 10, 10, '#ffb4a2', 'right', 'bold');
+    }
   }
 }
 
@@ -394,7 +397,7 @@ function drawTopBar(ctx, world, ui) {
   text(ctx, `${world.coins}`, 1076, 26, 16, '#f4ead5', 'left', 'bold');
   text(ctx, `★ ${jobsDoneCount(world)}/12`, 1060, 48, 12, '#ffd65a', 'left', 'bold');
   const medals = medalsFor(world);
-  text(ctx, medals.length ? `🏅 ${medals[medals.length - 1]}` : 'No medal yet', 1180, 26, 12, '#f4ead5', 'right');
+  text(ctx, medals.length ? `🏅 ${medals[medals.length - 1]}` : 'No medal yet', 1256, 26, 12, '#f4ead5', 'right');
   text(ctx, 'Free garden', 1180, 48, 11, '#b7d3a8', 'right');
 }
 
@@ -627,7 +630,7 @@ function drawJobs(ctx, world) {
   drawPanel(ctx, JOBS_PANEL, 'Garden Jobs', `${jobsDoneCount(world)} of 12 done — finish jobs to earn coins, stars and medals.`);
   const list = jobStatus(world);
   list.forEach((job, i) => {
-    const y = JOBS_PANEL.y + 78 + i * 36;
+    const y = JOBS_PANEL.y + 78 + i * 34;
     circle(ctx, JOBS_PANEL.x + 44, y, 10, job.done ? '#2d5a3d' : '#e8dcc3');
     if (job.done) text(ctx, '✓', JOBS_PANEL.x + 44, y + 1, 12, '#fff', 'center', 'bold');
     text(ctx, job.title, JOBS_PANEL.x + 62, y - 6, 13, job.done ? '#2d5a3d' : '#3d2b1f', 'left', 'bold');

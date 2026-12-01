@@ -2,7 +2,7 @@
 // built only through the real world actions (plant, water, endDay), with
 // one fixed seed each, so a screenshot re-renders byte-identically and
 // shows the actual game, never a mock-up. Used with ?shot=<name>&seed=<n>.
-import { createWorld, plant, waterBed, harvestBed, sellHarvest, endDay, applyLadybug } from './world.js';
+import { createWorld, plant, waterBed, harvestBed, sellHarvest, endDay, applyLadybug, buySeeds, applyMulch, applyCompost } from './world.js';
 import { bedRects } from './render.js';
 
 export const SHOT_NAMES = ['cover', 'water', 'harvest', 'season'];
@@ -97,22 +97,47 @@ function harvestScene(seed) {
 }
 
 // Autumn: the season calendar has moved, the pumpkin bonus banner is up,
-// and a pumpkin grown in Autumn stands ripe.
+// all six beds are full at mixed stages (4 mature, 1 growing, 1 sprout
+// plus a just-sown seed), and the Jobs panel is open — 4 of 12 jobs done,
+// Bronze Trowel earned — so the depth (jobs, medals, 1.5x Autumn bonus,
+// moisture) reads straight from the screenshot. No "Empty bed" anywhere.
 function seasonScene(seed) {
   const world = freshWorld(seed);
-  plant(world, 0, 'lettuce');
-  tendedDays(world, 2); // harvest + sell for a few coins before Autumn
-  harvestBed(world, 0);
-  sellHarvest(world);
-  tendedDays(world, 12); // Day 15: Autumn day 1
+  // Spring: fill all six beds on day 1, tend them to maturity.
+  for (const [bed, crop] of [[0, 'lettuce'], [1, 'carrot'], [2, 'strawberry'], [3, 'tomato'], [4, 'sunflower'], [5, 'corn']]) {
+    plant(world, bed, crop);
+  }
+  tendedDays(world, 6); // Day 7: every Spring crop mature
+  for (let i = 0; i < 6; i++) harvestBed(world, i);
+  sellHarvest(world); // ~108 coins + job rewards; 4 jobs done, Bronze Trowel
+  tendedDays(world, 8); // Day 15: Autumn day 1
+  // Buy the Autumn seed set with the Spring earnings.
+  for (const crop of ['pumpkin', 'corn', 'tomato', 'sunflower', 'strawberry', 'carrot', 'lettuce']) buySeeds(world, crop, 1);
+  // Staggered Autumn planting: mixed stages on Day 21.
   plant(world, 0, 'pumpkin');
   plant(world, 1, 'corn');
-  tendedDays(world, 6); // Day 21: Autumn day 7, pumpkin mature
+  applyCompost(world, 0);
+  applyMulch(world, 1);
+  tendedDay(world); // Day 16
+  plant(world, 2, 'tomato');
+  tendedDay(world); // Day 17
+  plant(world, 3, 'sunflower');
+  tendedDay(world); // Day 18
+  tendedDay(world); // Day 19
+  plant(world, 4, 'carrot');
+  tendedDay(world); // Day 20
+  plant(world, 5, 'lettuce');
+  tendedDay(world); // Day 21: Autumn day 7, pumpkin mature
+  // One sunflower into the basket so the harvest inventory reads, then a
+  // fresh strawberry seed in its place — every bed stays full, now at
+  // stages 3, 3, 3, 0, 2, 1.
+  harvestBed(world, 3);
+  plant(world, 3, 'strawberry');
   const rects = bedRects(world.beds.length);
   const ui = {
     tool: 'can', selectedCrop: 'pumpkin',
     mouse: { x: rects[0].x + rects[0].w / 2, y: rects[0].y + rects[0].h / 2 },
-    overlay: null, spray: null, timelapseActive: false, timelapseIndex: 0, toastText: null,
+    overlay: 'jobs', spray: null, timelapseActive: false, timelapseIndex: 0, toastText: null,
   };
   return { world, ui };
 }
