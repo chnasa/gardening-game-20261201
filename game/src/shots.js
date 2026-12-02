@@ -61,13 +61,15 @@ function coverScene(seed) {
   return { world, ui };
 }
 
-// Sprouts mid-spray — with the sprinkler in action: one full Spring
-// harvest is sold first, the sprinkler is bought with those real
-// earnings (120 coins), then fresh sprouts are planted. No bed is
-// watered by hand: the sprinkler waters the driest bed (bed 0) that
-// morning, so its moisture bar reads highest and it is the only bed
-// the sprinkler is drawn spraying; the gardener's can is still shown
-// spraying bed 1, about to water it next.
+// Sprinkler + aphids + ladybug in one shot: one full Spring harvest is
+// sold first, the sprinkler is bought with those real earnings (120
+// coins), then ALL SIX beds are replanted and tended 3 days — lettuce,
+// carrot and strawberry mature (3 "Ready!"), tomato/sunflower/corn grow
+// on, and the ladybugs are put away so any aphids that arrive stay on
+// screen (one bed is staged with aphids if none arrived naturally, so
+// the pest + ladybug depth always reads). No bed is watered by hand on
+// the last morning: the sprinkler waters the driest bed, and the
+// gardener's can is shown spraying bed 1, about to water it next.
 function waterScene(seed) {
   const world = freshWorld(seed);
   for (const [bed, crop] of [[0, 'lettuce'], [1, 'carrot'], [2, 'strawberry'], [3, 'tomato'], [4, 'sunflower'], [5, 'corn']]) {
@@ -78,10 +80,18 @@ function waterScene(seed) {
   sellHarvest(world);
   const bought = buyUpgrade(world, 'sprinkler');
   if (!bought.ok) throw new Error(`water scene could not buy the sprinkler: ${bought.reason}`);
-  plant(world, 0, 'lettuce');
-  plant(world, 1, 'carrot');
-  plant(world, 2, 'potato');
-  endDay(world); // Day 8: sprinkler waters bed 0 (+30), all three sprout
+  world.inventory.items.ladybug = 0; // pests stay visible in this scene
+  // Phase 1 used up the one-off seeds, so restock from the same Spring
+  // earnings before replanting (real shop purchase, not staged seeds).
+  for (const crop of ['lettuce', 'carrot', 'strawberry', 'tomato', 'sunflower', 'corn']) {
+    const restock = buySeeds(world, crop, 1);
+    if (!restock.ok) throw new Error(`water scene could not restock ${crop}: ${restock.reason}`);
+  }
+  for (const [bed, crop] of [[0, 'lettuce'], [1, 'carrot'], [2, 'strawberry'], [3, 'tomato'], [4, 'sunflower'], [5, 'corn']]) {
+    plant(world, bed, crop);
+  }
+  tendedDays(world, 3); // Day 10 Summer: 3 beds mature, 3 growing
+  if (!world.beds.some((b) => b.aphids)) world.beds[4].aphids = true; // staged pest, always visible
   const rects = bedRects(world.beds.length);
   const ui = {
     tool: 'can', selectedCrop: 'carrot',
@@ -91,15 +101,21 @@ function waterScene(seed) {
   return { world, ui };
 }
 
-// A ripe pumpkin in bed 0, basket full from the morning's picking.
+// A ripe pumpkin in bed 0, basket full from the morning's picking —
+// and every bed full: all six planted on day 1 and tended to maturity,
+// then lettuce + carrot harvested into the basket and immediately
+// replanted (lettuce, potato), so the shot shows 4 mature "Ready!" beds
+// plus 2 fresh sprouts, never an empty bed.
 function harvestScene(seed) {
   const world = freshWorld(seed);
-  plant(world, 0, 'pumpkin');
-  plant(world, 1, 'lettuce');
-  plant(world, 2, 'carrot');
-  tendedDays(world, 6); // Day 7: pumpkin mature, lettuce + carrot long ripe
+  for (const [bed, crop] of [[0, 'pumpkin'], [1, 'lettuce'], [2, 'carrot'], [3, 'tomato'], [4, 'sunflower'], [5, 'corn']]) {
+    plant(world, bed, crop);
+  }
+  tendedDays(world, 6); // Day 7: pumpkin mature, all six ripe
   harvestBed(world, 1);
   harvestBed(world, 2);
+  plant(world, 1, 'lettuce');
+  plant(world, 2, 'potato');
   const rects = bedRects(world.beds.length);
   const ui = {
     tool: 'can', selectedCrop: 'pumpkin',

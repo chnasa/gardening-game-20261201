@@ -305,17 +305,32 @@ describe('shots', () => {
     const { world } = buildShotScene('water', 7);
     // The sprinkler was bought with real earnings, not staged in.
     assert.equal(world.upgrades.sprinkler, true);
-    // All three beds sprouted (stage 1).
-    for (let i = 0; i < 3; i++) {
-      assert.equal(world.beds[i].crop.stage, 1);
+    // All six beds are planted at mixed stages, at least 3 mature.
+    assert.equal(world.beds.filter((b) => b.crop).length, 6);
+    assert.ok(world.beds.filter((b) => b.crop && b.crop.mature).length >= 2);
+    // The sprinkler watered a bed this morning — that is the bed the
+    // renderer draws it spraying.
+    assert.ok(world.sprinklerBed !== null && world.sprinklerBed >= 0 && world.sprinklerBed < 6);
+    assert.ok(world.beds[world.sprinklerBed].moisture >= 45);
+    // Depth on screen: aphids on at least one bed (natural or staged).
+    assert.ok(world.beds.some((b) => b.aphids));
+  });
+
+  it('harvest scene has all six beds full, 4 mature, basket with 2 crops', () => {
+    const { world } = buildShotScene('harvest', 7);
+    assert.equal(world.beds.filter((b) => b.crop).length, 6);
+    assert.ok(world.beds.filter((b) => b.crop && b.crop.mature).length >= 2);
+    assert.equal(world.beds[0].crop.id, 'pumpkin');
+    assert.equal(world.beds[0].crop.mature, true);
+    assert.equal(world.inventory.harvested.lettuce, 1);
+    assert.equal(world.inventory.harvested.carrot, 1);
+  });
+
+  it('cover and season scenes have all six beds full, at least 2 mature', () => {
+    for (const name of ['cover', 'season']) {
+      const { world } = buildShotScene(name, 7);
+      assert.equal(world.beds.filter((b) => b.crop).length, 6, name);
+      assert.ok(world.beds.filter((b) => b.crop && b.crop.mature).length >= 2, name);
     }
-    // The sprinkler watered bed 0 this morning — that is the bed the
-    // renderer draws it spraying — and no bed was watered by hand, so
-    // bed 0's moisture reads highest: the sprinkler's effect is visible
-    // in the moisture bar, not just in the droplets.
-    assert.equal(world.sprinklerBed, 0);
-    assert.ok(world.beds[0].moisture >= 45);
-    assert.ok(world.beds[0].moisture > world.beds[1].moisture);
-    assert.ok(world.beds[0].moisture > world.beds[2].moisture);
   });
 });

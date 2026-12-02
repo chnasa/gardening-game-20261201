@@ -76,28 +76,30 @@ function drawCrop(ctx, cropId, stage, x, baseY, size, frozen, t) {
   ctx.save();
   ctx.translate(sway, 0);
   if (stage === 0) {
-    // Seeds: three little mounds with a green tip showing.
+    // Seeds: three plump mounds with a green tip showing.
     ctx.fillStyle = '#a9805a';
     for (const dx of [-size * 0.5, 0, size * 0.5]) {
       ctx.beginPath();
-      ctx.arc(x + dx, baseY - 3, 5.5, Math.PI, 0);
+      ctx.arc(x + dx, baseY - 4, 8, Math.PI, 0);
       ctx.fill();
       ctx.fillStyle = '#8ac926';
       ctx.beginPath();
-      ctx.arc(x + dx, baseY - 8, 2, 0, Math.PI * 2);
+      ctx.arc(x + dx, baseY - 12, 3.5, 0, Math.PI * 2);
       ctx.fill();
       ctx.fillStyle = '#a9805a';
     }
   } else if (stage === 1) {
-    // Sprout: two fresh leaves.
-    leaf(ctx, x, baseY, size * 0.9, -0.5, crop.sprout);
-    leaf(ctx, x, baseY, size * 0.9, 0.5, crop.sprout);
+    // Sprout: a tuft of four fresh leaves, clearly bigger than seeds.
     ctx.strokeStyle = crop.leaf;
-    ctx.lineWidth = 2;
+    ctx.lineWidth = 3;
     ctx.beginPath();
     ctx.moveTo(x, baseY);
-    ctx.lineTo(x, baseY - size * 0.5);
+    ctx.lineTo(x, baseY - size * 0.55);
     ctx.stroke();
+    leaf(ctx, x, baseY, size * 1.1, -0.7, crop.sprout);
+    leaf(ctx, x, baseY, size * 1.1, 0.7, crop.sprout);
+    leaf(ctx, x, baseY, size * 1.0, -0.15, crop.sprout);
+    leaf(ctx, x, baseY, size * 1.0, 0.25, crop.leaf);
   } else {
     const tall = cropId === 'sunflower' || cropId === 'corn';
     const h = stage === 2 ? size * 1.1 : size * (tall ? 2.0 : 1.5);
@@ -143,15 +145,33 @@ function drawCrop(ctx, cropId, stage, x, baseY, size, frozen, t) {
         ctx.fill();
       }
     } else if (cropId === 'pumpkin') {
-      const r = mature ? size * 0.85 : size * 0.4;
+      const r = mature ? size * 0.85 : size * 0.45;
+      // Big vine leaves sprawling at the base, then the fruit.
+      leaf(ctx, x - r * 0.9, baseY - 4, size * 0.9, -1.1, crop.leaf);
+      leaf(ctx, x + r * 0.9, baseY - 4, size * 0.9, 1.1, crop.leaf);
+      leaf(ctx, x, baseY - r * 0.4, size * 0.8, 0.2, crop.leaf);
       circle(ctx, x, baseY - r * 0.7, r, mature ? crop.fruit : '#8ac926');
       if (mature) {
-        ctx.strokeStyle = '#bc6c25';
-        ctx.lineWidth = 2;
+        // Ribs: curved grooves across the pumpkin + a thick woody stem.
+        ctx.strokeStyle = 'rgba(140, 60, 10, 0.55)';
+        ctx.lineWidth = 2.5;
+        for (const off of [-0.55, -0.2, 0.2, 0.55]) {
+          ctx.beginPath();
+          ctx.moveTo(x + off * r, baseY - r * 1.55);
+          ctx.quadraticCurveTo(x + off * r * 1.35, baseY - r * 0.7, x + off * r, baseY + r * 0.15);
+          ctx.stroke();
+        }
+        ctx.strokeStyle = '#5b7a3e';
+        ctx.lineWidth = 5;
         ctx.beginPath();
         ctx.moveTo(x, baseY - r * 1.4);
-        ctx.lineTo(x, baseY - r * 1.7);
+        ctx.quadraticCurveTo(x + 3, baseY - r * 1.7, x + 9, baseY - r * 1.75);
         ctx.stroke();
+        // Highlight so the fruit reads round, not flat.
+        ctx.fillStyle = 'rgba(255, 220, 160, 0.5)';
+        ctx.beginPath();
+        ctx.ellipse(x - r * 0.4, baseY - r * 1.0, r * 0.18, r * 0.3, -0.4, 0, Math.PI * 2);
+        ctx.fill();
       }
     } else if (cropId === 'lettuce') {
       const r = mature ? size * 0.72 : size * 0.45;
@@ -189,6 +209,29 @@ function drawBed(ctx, bed, rect, index, t) {
   ctx.fillStyle = bed.compost ? '#5d4030' : '#7d5a3a';
   rr(ctx, rect.x + 6, rect.y + 6, rect.w - 12, 16, 8);
   ctx.fill();
+  // Ploughed furrows: three darker rows across the soil so the bed
+  // reads as worked earth, not a flat brown board.
+  ctx.strokeStyle = 'rgba(0,0,0,0.22)';
+  ctx.lineWidth = 3;
+  for (const fy of [0.42, 0.58, 0.74]) {
+    ctx.beginPath();
+    ctx.moveTo(rect.x + 10, rect.y + rect.h * fy);
+    ctx.lineTo(rect.x + rect.w - 10, rect.y + rect.h * fy);
+    ctx.stroke();
+  }
+  // Soil speckles (deterministic per bed, so screenshots stay identical).
+  ctx.fillStyle = 'rgba(0,0,0,0.18)';
+  for (let i = 0; i < 26; i++) {
+    const px = rect.x + 12 + (((index * 37 + i * 53) % 97) / 97) * (rect.w - 24);
+    const py = rect.y + 26 + (((index * 19 + i * 29) % 89) / 89) * (rect.h - 48);
+    ctx.fillRect(px, py, 4, 3);
+  }
+  ctx.fillStyle = 'rgba(255,235,200,0.14)';
+  for (let i = 0; i < 12; i++) {
+    const px = rect.x + 12 + (((index * 23 + i * 71) % 97) / 97) * (rect.w - 24);
+    const py = rect.y + 30 + (((index * 41 + i * 47) % 83) / 83) * (rect.h - 52);
+    ctx.fillRect(px, py, 3, 2);
+  }
   // Mulch speckles.
   if (bed.mulch) {
     ctx.fillStyle = '#d9a05b';
@@ -214,7 +257,7 @@ function drawBed(ctx, bed, rect, index, t) {
   } else if (bed.crop) {
     const positions = [0.25, 0.5, 0.75];
     for (const frac of positions) {
-      drawCrop(ctx, bed.crop.id, bed.crop.stage, rect.x + rect.w * frac, baseY, 20, bed.crop.frozen, t);
+      drawCrop(ctx, bed.crop.id, bed.crop.stage, rect.x + rect.w * frac, baseY, 38, bed.crop.frozen, t);
     }
     if (bed.crop.mature) {
       const pulse = 0.6 + 0.4 * Math.sin(t * 3);
@@ -228,12 +271,32 @@ function drawBed(ctx, bed, rect, index, t) {
       text(ctx, 'Ready!', rect.x + rect.w - 37, rect.y + 19, 12, '#5b3a00', 'center', 'bold');
     }
     if (bed.aphids) {
-      ctx.fillStyle = '#222';
-      for (const [dx, dy] of [[-8, -34], [4, -44], [12, -30]]) {
-        circle(ctx, rect.x + rect.w / 2 + dx, baseY + dy, 2.5, '#222');
+      // A visible pest cluster on the middle plant's leaves, with a
+      // ladybug beetle arriving to eat them — the depth (pests + cure)
+      // reads straight from the picture.
+      const ax = rect.x + rect.w / 2;
+      const ay = baseY - 52;
+      ctx.fillStyle = '#1a1a1a';
+      for (const [dx, dy, r] of [[-14, -6, 3.5], [-4, -14, 3.5], [6, -4, 3.5], [12, -14, 3], [-8, 4, 3], [4, 6, 3], [16, 2, 2.5]]) {
+        circle(ctx, ax + dx, ay + dy, r, '#1a1a1a');
       }
-      circle(ctx, rect.x + rect.w - 22, rect.y + 34, 11, '#d90429');
-      text(ctx, '!', rect.x + rect.w - 22, rect.y + 35, 14, '#fff', 'center', 'bold');
+      // Ladybug on the leaf just below the aphids.
+      const lx = ax + 34;
+      const ly = ay + 26;
+      circle(ctx, lx, ly, 10, '#d90429');
+      ctx.strokeStyle = '#1a1a1a';
+      ctx.lineWidth = 2;
+      ctx.beginPath();
+      ctx.moveTo(lx, ly - 9);
+      ctx.lineTo(lx, ly + 9);
+      ctx.stroke();
+      circle(ctx, lx - 4, ly - 4, 2, '#1a1a1a');
+      circle(ctx, lx + 4, ly + 3, 2, '#1a1a1a');
+      circle(ctx, lx + 5, ly - 5, 2, '#1a1a1a');
+      circle(ctx, lx - 11, ly - 2, 3, '#1a1a1a');
+      text(ctx, 'Aphids!', rect.x + rect.w - 22, rect.y + 34, 12, '#ffd65a', 'right', 'bold');
+      circle(ctx, rect.x + rect.w - 22, rect.y + 52, 11, '#d90429');
+      text(ctx, '!', rect.x + rect.w - 22, rect.y + 53, 14, '#fff', 'center', 'bold');
     }
   } else {
     text(ctx, 'Empty bed — pick a seed below', rect.x + rect.w / 2, rect.y + rect.h / 2, 12, 'rgba(255,255,255,0.5)', 'center');
@@ -315,7 +378,7 @@ function drawGardener(ctx, x, y, t, holdingCan) {
   ctx.moveTo(10, -28);
   ctx.lineTo(24, -16);
   ctx.stroke();
-  if (holdingCan) drawCan(ctx, 30, -14, 0.9, -0.25);
+  if (holdingCan) drawCan(ctx, 34, -12, 1.5, -0.25);
   ctx.restore();
 }
 
@@ -471,7 +534,7 @@ function drawBottomBar(ctx, world, ui) {
     ctx.lineWidth = selected ? 3 : 1.5;
     rr(ctx, x, y, LAYOUT.toolRow.slot, 52, 10);
     ctx.stroke();
-    if (tool.id === 'can') drawCan(ctx, x + 31, y + 20, 0.7, -0.2);
+    if (tool.id === 'can') drawCan(ctx, x + 31, y + 22, 1.0, -0.2);
     else if (tool.id === 'hoe') {
       ctx.strokeStyle = '#8d6e3f';
       ctx.lineWidth = 3;
@@ -766,22 +829,22 @@ export function drawScene(ctx, world, ui, t) {
     const rect = rects[target];
     if (rect) {
       const px = rect.x + 14;
-      const headY = rect.y - 26;
+      const headY = rect.y - 30;
       ctx.strokeStyle = '#5b7a5e';
-      ctx.lineWidth = 5;
+      ctx.lineWidth = 7;
       ctx.beginPath();
       ctx.moveTo(px, rect.y + 4);
       ctx.lineTo(px, headY);
       ctx.stroke();
-      circle(ctx, px, headY, 7, '#3d5a45');
-      circle(ctx, px, headY, 3, '#4cc9f0');
-      for (let i = 0; i < 10; i++) {
-        const f = i / 9;
-        const dx = px + 12 + f * (rect.w * 0.6) + ((i * 37) % 7) - 3;
-        const dy = headY + 8 + f * f * 70 - Math.sin(f * Math.PI) * 10;
-        circle(ctx, dx, dy, 2.5, 'rgba(76, 201, 240, 0.9)');
+      circle(ctx, px, headY, 11, '#3d5a45');
+      circle(ctx, px, headY, 5, '#4cc9f0');
+      for (let i = 0; i < 16; i++) {
+        const f = i / 15;
+        const dx = px + 14 + f * (rect.w * 0.72) + ((i * 37) % 9) - 4;
+        const dy = headY + 10 + f * f * 78 - Math.sin(f * Math.PI) * 14;
+        circle(ctx, dx, dy, 3.5, 'rgba(76, 201, 240, 0.95)');
       }
-      text(ctx, 'Sprinkler', px + 12, headY + 16, 11, '#2d5a3d', 'left', 'bold');
+      text(ctx, 'Sprinkler', px + 14, headY + 20, 12, '#2d5a3d', 'left', 'bold');
     }
   }
 
@@ -822,19 +885,19 @@ export function drawScene(ctx, world, ui, t) {
       const fromY = ui.mouse.y;
       const toX = rect.x + rect.w / 2;
       const toY = rect.y + rect.h / 2;
-      ctx.fillStyle = 'rgba(76, 201, 240, 0.9)';
-      for (let i = 0; i < 14; i++) {
-        const f = (i / 14) * 0.9 + 0.05;
+      ctx.fillStyle = 'rgba(76, 201, 240, 0.95)';
+      for (let i = 0; i < 18; i++) {
+        const f = (i / 18) * 0.9 + 0.05;
         const px = fromX + (toX - fromX) * f;
-        const py = fromY + (toY - fromY) * f + Math.sin(f * Math.PI) * -30;
-        circle(ctx, px + ((i * 37) % 11) - 5, py + ((i * 53) % 9) - 4, 2.5, 'rgba(76, 201, 240, 0.9)');
+        const py = fromY + (toY - fromY) * f + Math.sin(f * Math.PI) * -42;
+        circle(ctx, px + ((i * 37) % 13) - 6, py + ((i * 53) % 11) - 5, 3.5, 'rgba(76, 201, 240, 0.95)');
       }
     }
   }
 
   // Watering can follows the cursor when the can is the active tool.
   if (ui.tool === 'can' && !ui.overlay && ui.mouse) {
-    drawCan(ctx, ui.mouse.x + 14, ui.mouse.y - 6, 0.85, -0.3);
+    drawCan(ctx, ui.mouse.x + 18, ui.mouse.y - 8, 1.35, -0.3);
   }
 
   drawTopBar(ctx, world, ui);
